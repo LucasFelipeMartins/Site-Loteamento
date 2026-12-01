@@ -111,11 +111,11 @@ em { font-style: italic; color: var(--sage-d); }
     display: grid; place-items: center;
     position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none;
     width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%;
-    background: var(--ink); mix-blend-mode: multiply;
+    background: var(--ink); will-change: transform;
     transition: width .35s var(--ease), height .35s var(--ease), margin .35s var(--ease), background .35s var(--ease), opacity .3s;
   }
   .cursor.is-hover { width: 44px; height: 44px; margin: -22px 0 0 -22px; background: rgba(142, 158, 134, .35); }
-  .cursor.is-label { width: 84px; height: 84px; margin: -42px 0 0 -42px; background: var(--ink); mix-blend-mode: normal; }
+  .cursor.is-label { width: 84px; height: 84px; margin: -42px 0 0 -42px; background: var(--ink); }
   .cursor__label { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--paper); opacity: 0; transition: opacity .3s; }
   .cursor.is-label .cursor__label { opacity: 1; }
   .cursor.is-hidden { opacity: 0; }
@@ -162,16 +162,15 @@ em { font-style: italic; color: var(--sage-d); }
 }
 
 /* ---------- Sequence (hero) ---------- */
-.sequence { position: relative; height: 520vh; }
+.sequence { position: relative; height: 440vh; }
 .sequence__sticky { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--bg); }
-.sequence__canvas { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 50% 50%; will-change: transform, filter; }
+.sequence__canvas { position: absolute; inset: 0; width: 100%; height: 100%; will-change: transform; }
 .sequence__veil {
   position: absolute; inset: 0; pointer-events: none;
   background:
     linear-gradient(180deg, rgba(246, 243, 237, .92) 0%, rgba(246, 243, 237, .35) 28%, rgba(246, 243, 237, 0) 48%),
     linear-gradient(0deg, rgba(246, 243, 237, .95) 0%, rgba(246, 243, 237, 0) 26%);
 }
-.sequence__canvas { filter: saturate(.82) brightness(1.04) contrast(.94); }
 .sequence__heroveil {
   position: absolute; inset: 0; pointer-events: none; z-index: 1;
   background: linear-gradient(90deg, rgba(246,243,237,.96) 0%, rgba(246,243,237,.82) 32%, rgba(246,243,237,.25) 58%, rgba(246,243,237,0) 75%);
@@ -190,13 +189,13 @@ em { font-style: italic; color: var(--sage-d); }
 .chapter--left, .chapter--right {
   top: calc(var(--header-h) + 5vh); max-width: 520px;
   padding: 28px 30px; border-radius: var(--radius);
-  background: rgba(251, 250, 247, .74); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  background: rgba(251, 250, 247, .93);
   box-shadow: 0 30px 60px -30px rgba(42, 41, 37, .25);
 }
 .chapter--left p, .chapter--right p { margin: 0; color: var(--ink-2); }
 .chapter--right { left: auto; }
 .chapter--center { top: 50%; left: 50%; right: auto; transform: translate3d(-50%, calc(-50% + var(--y, 0px)), 0); text-align: center; width: min(92vw, 760px);
-  padding: clamp(28px, 4vw, 52px); border-radius: var(--radius); background: rgba(251, 250, 247, .8); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+  padding: clamp(28px, 4vw, 52px); border-radius: var(--radius); background: rgba(251, 250, 247, .94); box-shadow: 0 30px 60px -30px rgba(42, 41, 37, .25); }
 .chapter--center .title { margin-bottom: 30px; }
 .chapter__num { display: block; font-size: 12px; letter-spacing: .2em; color: var(--muted); margin-bottom: 14px; }
 .chapter .title { font-size: clamp(30px, 4.2vw, 60px); }
@@ -401,7 +400,7 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.2); }
 
 /* ---------- Band ---------- */
 .band { position: relative; height: clamp(420px, 80vh, 760px); overflow: hidden; display: grid; place-items: center; }
-.band__img { position: absolute; inset: -12% 0; background-size: cover; background-position: center; will-change: transform; filter: saturate(.75) contrast(.95) brightness(1.06); }
+.band__img { position: absolute; left: 0; top: -8%; width: 100%; height: 116%; will-change: transform; }
 .band::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, var(--bg) 0%, rgba(246,243,237,.25) 30%, rgba(246,243,237,.25) 70%, var(--bg) 100%); }
 .band__quote { position: relative; z-index: 2; text-align: center; font-family: var(--serif); font-weight: 300; font-size: clamp(28px, 4.6vw, 64px); line-height: 1.15; margin: 0;
   color: var(--ink); text-shadow: 0 2px 30px rgba(246,243,237,.9); }

@@ -8,15 +8,34 @@ Site estático (HTML + CSS + JS puro), sem build. Todos os dados são fictícios
 public/            ← tudo o que vai para a Vercel
   index.html
   css/style.css
-  js/main.js       ← sequência de frames por scroll, flipbook, mapa de lotes, simulador, formulário
-  frames/          ← 192 frames .webp extraídos do vídeo + manifest.json
+  js/scene.js      ← animação da maquete, desenhada em tempo real no <canvas>
+  js/main.js       ← scroll, flipbook, mapa de lotes, simulador, cards, formulário
   assets/favicon.svg
-source/video.mp4   ← vídeo original (não vai para o deploy)
+source/            ← não vai para o deploy
+  video.mp4            vídeo de referência (prévia iStock, com marca d'água)
+  frames-istock/       quadros extraídos desse vídeo (versão antiga do site)
 tools/
-  extract-frames.mjs  ← extrai frames de um vídeo (sem dependências)
+  extract-frames.mjs  ← extrai quadros de um vídeo (sem dependências)
   serve.mjs           ← servidor local
 vercel.json
 ```
+
+## A animação
+
+A abertura, o flipbook e a faixa com a citação usam a mesma cena (`js/scene.js`):
+uma maquete do loteamento que se constrói conforme o progresso `p` vai de 0 a 1:
+
+| p          | etapa                                      |
+|------------|--------------------------------------------|
+| 0 – 0,2    | prancheta, curvas de nível                 |
+| 0,1 – 0,4  | traçado das ruas a nanquim                 |
+| 0,27 – 0,5 | lotes, rótulos das quadras                 |
+| 0,3 – 0,66 | a câmera sai da planta e inclina para 3D   |
+| 0,42 – 0,6 | áreas verdes, lago, árvores                |
+| 0,55 – 0,95| casas sobem (fundação → paredes → telhado) |
+
+Ela é desenhada pelo navegador em cada quadro (cerca de 4 ms num notebook), por isso
+fica nítida em qualquer tela e não há imagens para baixar.
 
 ## Rodar localmente
 
@@ -26,16 +45,16 @@ node tools/serve.mjs
 
 Abra http://localhost:5173.
 
-## Trocar o vídeo (ex.: versão licenciada, sem marca d'água)
+## Usar um vídeo de verdade (ex.: versão licenciada em HD)
 
-1. Substitua `source/video.mp4`.
-2. Rode `node tools/extract-frames.mjs source/video.mp4 24 1280` (24 fps, largura máx. 1280 px).
-3. Abra http://localhost:4599 no Chrome/Edge e espere "Concluído".
-4. Se o número de frames mudar, ajuste `FRAME_COUNT` no topo de `public/js/main.js`
-   (o valor está em `public/frames/manifest.json`).
+A versão do site com quadros de vídeo está no commit `acb13eb`. Para gerar quadros novos:
+
+1. Coloque o vídeo em `source/video.mp4`.
+2. Rode `node tools/extract-frames.mjs source/video.mp4 24 1920`.
+3. Abra http://localhost:4599 no Chrome/Edge e espere "Concluído" (os quadros vão para `public/frames`).
 
 ## Deploy na Vercel
 
-- Pelo painel: suba a pasta para um repositório no GitHub → "Add New Project" na Vercel →
-  importe o repositório. O `vercel.json` já define `public/` como pasta de saída; não há build.
-- Pela CLI: `npx vercel` (pré-visualização) e `npx vercel --prod` (produção) na raiz do projeto.
+- Pelo painel: importe o repositório do GitHub em "Add New Project". O `vercel.json` já define
+  `public/` como pasta de saída; não há build. Cada push no `main` publica de novo.
+- Pela CLI (no PowerShell use `npx.cmd`): `npx.cmd vercel login` e depois `npx.cmd vercel --prod`.

@@ -8,12 +8,10 @@
   <meta name="theme-color" content="#F6F3ED">
   <meta property="og:title" content="Reserva Serena · Loteamento residencial planejado">
   <meta property="og:description" content="Lotes a partir de 360 m² em um bairro desenhado por arquitetas.">
-  <meta property="og:image" content="/frames/frame_0120.webp">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="preload" href="/frames/frame_0001.webp" as="image">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body class="is-loading">
@@ -85,7 +83,7 @@
         <div class="sequence__hud">
           <span class="hud__label">Role para construir</span>
           <div class="hud__track"><span id="seqProgress"></span></div>
-          <span class="hud__count"><b id="seqFrame">001</b> / <span id="seqTotal">192</span></span>
+          <span class="hud__count"><b id="seqFrame">001</b> / <span id="seqTotal">240</span></span>
         </div>
       </div>
     </section>
@@ -114,13 +112,13 @@
         <div class="flipsec__copy">
           <p class="eyebrow reveal">Explore</p>
           <h2 class="title reveal">Folheie a obra<br>com as mãos.</h2>
-          <p class="reveal">Passe o mouse sobre o caderno (ou arraste o dedo, no celular) e veja cada etapa da construção, quadro a quadro, como um flipbook.</p>
+          <p class="reveal">Passe o mouse sobre o caderno (ou arraste o dedo, no celular) e veja o bairro nascer quadro a quadro, da topografia às casas prontas, como um flipbook.</p>
           <div class="flipsec__meta reveal">
             <div><span class="meta__k">Quadro</span><span class="meta__v" id="flipFrame">001</span></div>
-            <div><span class="meta__k">Etapa</span><span class="meta__v" id="flipStage">Fundação</span></div>
+            <div><span class="meta__k">Etapa</span><span class="meta__v" id="flipStage">Topografia</span></div>
           </div>
         </div>
-        <div class="flipbook reveal" id="flipbookEl" tabindex="0" role="slider" aria-label="Linha do tempo da construção" aria-valuemin="1" aria-valuemax="192" aria-valuenow="1">
+        <div class="flipbook reveal" id="flipbookEl" tabindex="0" role="slider" aria-label="Linha do tempo da construção" aria-valuemin="1" aria-valuemax="120" aria-valuenow="1">
           <div class="flipbook__pages" aria-hidden="true"><i></i><i></i><i></i></div>
           <div class="flipbook__page">
             <canvas id="flipCanvas"></canvas>
@@ -238,7 +236,7 @@
 
     <!-- 7. Faixa com frame -->
     <section class="band" aria-hidden="true">
-      <div class="band__img" id="bandImg"></div>
+      <canvas class="band__img" id="bandCanvas"></canvas>
       <p class="band__quote container">“A cidade boa é aquela que se percorre<br><em>sem pressa.</em>”</p>
     </section>
 
@@ -350,6 +348,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+  <script src="/js/scene.js" defer></script>
   <script src="/js/main.js" defer></script>
 </body>
 </html>
