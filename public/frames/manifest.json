@@ -1,0 +1,13 @@
+{
+  "count": 192,
+  "width": 768,
+  "height": 432,
+  "fps": 24,
+  "duration": 8,
+  "source": {
+    "width": 768,
+    "height": 432
+  },
+  "pattern": "frame_{i}.webp",
+  "pad": 4
+}

@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Reserva Serena · Loteamento residencial planejado</title>
+  <meta name="description" content="Reserva Serena: bairro planejado com lotes a partir de 360 m², 42% de área verde e projeto urbanístico assinado pelo Coletivo Lume Arquitetas.">
+  <meta name="theme-color" content="#F6F3ED">
+  <meta property="og:title" content="Reserva Serena · Loteamento residencial planejado">
+  <meta property="og:description" content="Lotes a partir de 360 m² em um bairro desenhado por arquitetas.">
+  <meta property="og:image" content="/frames/frame_0120.webp">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="preload" href="/frames/frame_0001.webp" as="image">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="is-loading">
+
+  <!-- Loader -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="loader__mark">
+      <svg viewBox="0 0 64 64" class="loader__logo"><path d="M8 52 L32 12 L56 52" /><path d="M20 52 L32 32 L44 52" /></svg>
+      <span class="loader__name">Reserva Serena</span>
+    </div>
+    <div class="loader__bar"><span id="loaderBar"></span></div>
+    <span class="loader__pct" id="loaderPct">0%</span>
+  </div>
+
+  <!-- Cursor (desktop) -->
+  <div class="cursor" id="cursor" aria-hidden="true"><span class="cursor__label" id="cursorLabel"></span></div>
+
+  <!-- Header -->
+  <header class="header" id="header">
+    <a href="#topo" class="brand" aria-label="Reserva Serena, início">
+      <svg viewBox="0 0 64 64" class="brand__logo" aria-hidden="true"><path d="M8 52 L32 12 L56 52" /><path d="M20 52 L32 32 L44 52" /></svg>
+      <span>Reserva Serena</span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Principal">
+      <a href="#projeto">Projeto</a>
+      <a href="#flipbook">Explore</a>
+      <a href="#lotes">Lotes</a>
+      <a href="#localizacao">Localização</a>
+      <a href="#arquitetas">Arquitetas</a>
+      <a href="#empreendimentos">Empreendimentos</a>
+      <a href="#contato" class="nav__cta">Agendar visita</a>
+    </nav>
+    <button class="burger" id="burger" aria-label="Abrir menu" aria-expanded="false" aria-controls="nav"><span></span><span></span></button>
+  </header>
+
+  <main id="topo">
+
+    <!-- 1. Hero: sequência de frames guiada pelo scroll -->
+    <section class="sequence" id="sequence" aria-label="Apresentação">
+      <div class="sequence__sticky">
+        <canvas class="sequence__canvas" id="seqCanvas" aria-hidden="true"></canvas>
+        <div class="sequence__veil"></div>
+        <div class="sequence__heroveil" id="heroVeil"></div>
+
+        <div class="chapter chapter--hero" data-range="0,0.2">
+          <p class="eyebrow">Loteamento residencial · Serra Azul</p>
+          <h1 class="display">Do traço<br><em>ao horizonte.</em></h1>
+          <p class="lead">Um bairro inteiro desenhado à mão, antes de existir.</p>
+        </div>
+
+        <div class="chapter chapter--left" data-range="0.26,0.48">
+          <span class="chapter__num">01</span>
+          <h2 class="title">Cada rua nasceu<br>de uma linha no papel.</h2>
+          <p>Quadras orientadas pelo sol, calçadas generosas e vistas preservadas para a serra.</p>
+        </div>
+
+        <div class="chapter chapter--right" data-range="0.52,0.74">
+          <span class="chapter__num">02</span>
+          <h2 class="title">Estrutura que<br>sustenta o futuro.</h2>
+          <p>Rede elétrica subterrânea, fibra óptica e drenagem sustentável em todo o empreendimento.</p>
+        </div>
+
+        <div class="chapter chapter--center" data-range="0.8,1.01">
+          <span class="chapter__num">03</span>
+          <h2 class="title">Agora, o próximo<br>traço é <em>seu.</em></h2>
+          <a href="#lotes" class="btn btn--solid">Ver lotes disponíveis</a>
+        </div>
+
+        <div class="sequence__hud">
+          <span class="hud__label">Role para construir</span>
+          <div class="hud__track"><span id="seqProgress"></span></div>
+          <span class="hud__count"><b id="seqFrame">001</b> / <span id="seqTotal">192</span></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Manifesto -->
+    <section class="manifesto" id="projeto">
+      <div class="container">
+        <p class="eyebrow reveal">O projeto</p>
+        <p class="manifesto__text" id="manifesto">Acreditamos que um bom lugar para viver começa muito antes da primeira parede. Começa no desenho das ruas, na sombra das árvores, no caminho que leva as crianças até a praça. A Reserva Serena foi pensada assim: devagar, com cuidado e com espaço para respirar.</p>
+      </div>
+    </section>
+
+    <!-- 3. Números -->
+    <section class="numbers">
+      <div class="container numbers__grid">
+        <div class="stat reveal"><span class="stat__value" data-count="186">0</span><span class="stat__label">lotes residenciais</span></div>
+        <div class="stat reveal"><span class="stat__value" data-count="42" data-suffix="%">0</span><span class="stat__label">de área verde preservada</span></div>
+        <div class="stat reveal"><span class="stat__value" data-count="360" data-suffix=" m²">0</span><span class="stat__label">lotes a partir de</span></div>
+        <div class="stat reveal"><span class="stat__value" data-count="12" data-suffix=" min">0</span><span class="stat__label">do centro da cidade</span></div>
+      </div>
+    </section>
+
+    <!-- 4. Flipbook interativo -->
+    <section class="flipsec" id="flipbook">
+      <div class="container flipsec__grid">
+        <div class="flipsec__copy">
+          <p class="eyebrow reveal">Explore</p>
+          <h2 class="title reveal">Folheie a obra<br>com as mãos.</h2>
+          <p class="reveal">Passe o mouse sobre o caderno (ou arraste o dedo, no celular) e veja cada etapa da construção, quadro a quadro, como um flipbook.</p>
+          <div class="flipsec__meta reveal">
+            <div><span class="meta__k">Quadro</span><span class="meta__v" id="flipFrame">001</span></div>
+            <div><span class="meta__k">Etapa</span><span class="meta__v" id="flipStage">Fundação</span></div>
+          </div>
+        </div>
+        <div class="flipbook reveal" id="flipbookEl" tabindex="0" role="slider" aria-label="Linha do tempo da construção" aria-valuemin="1" aria-valuemax="192" aria-valuenow="1">
+          <div class="flipbook__pages" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="flipbook__page">
+            <canvas id="flipCanvas"></canvas>
+            <div class="flipbook__sheen" id="flipSheen"></div>
+            <div class="flipbook__curl"></div>
+          </div>
+          <div class="flipbook__ring" aria-hidden="true"></div>
+          <div class="flipbook__ticks" id="flipTicks" aria-hidden="true"></div>
+          <p class="flipbook__hint" aria-hidden="true"><span class="hint__desktop">Mova o mouse →</span><span class="hint__touch">Arraste para folhear →</span></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Diferenciais (scroll horizontal) -->
+    <section class="hscroll" id="diferenciais">
+      <div class="hscroll__sticky">
+        <div class="hscroll__head container">
+          <p class="eyebrow">Diferenciais</p>
+          <h2 class="title">Viver bem é<br>um projeto.</h2>
+        </div>
+        <div class="hscroll__track" id="hTrack">
+          <article class="feature">
+            <span class="feature__n">01</span>
+            <svg class="feature__icon" viewBox="0 0 48 48"><circle cx="24" cy="18" r="10"/><path d="M24 28v14M16 42h16"/></svg>
+            <h3>Parque linear</h3>
+            <p>1,8 km de caminhos arborizados conectando todas as quadras.</p>
+          </article>
+          <article class="feature">
+            <span class="feature__n">02</span>
+            <svg class="feature__icon" viewBox="0 0 48 48"><rect x="8" y="14" width="32" height="26" rx="2"/><path d="M8 22h32M18 14V8h12v6"/></svg>
+            <h3>Portaria 24 h</h3>
+            <p>Controle de acesso com biometria e monitoramento perimetral.</p>
+          </article>
+          <article class="feature">
+            <span class="feature__n">03</span>
+            <svg class="feature__icon" viewBox="0 0 48 48"><circle cx="14" cy="32" r="8"/><circle cx="36" cy="32" r="8"/><path d="M14 32l8-14h10l4 14M22 18h-4"/></svg>
+            <h3>Ciclovia</h3>
+            <p>Malha ciclável integrada ao parque e à via de acesso principal.</p>
+          </article>
+          <article class="feature">
+            <span class="feature__n">04</span>
+            <svg class="feature__icon" viewBox="0 0 48 48"><path d="M6 30c6-6 12-6 18 0s12 6 18 0M6 38c6-6 12-6 18 0s12 6 18 0"/><path d="M24 6v16"/></svg>
+            <h3>Clube & lago</h3>
+            <p>Piscina, quadras, espaço gourmet e um lago de 6 mil m².</p>
+          </article>
+          <article class="feature">
+            <span class="feature__n">05</span>
+            <svg class="feature__icon" viewBox="0 0 48 48"><path d="M26 4L12 28h12l-2 16 14-24H24z"/></svg>
+            <h3>Infra subterrânea</h3>
+            <p>Fiação enterrada, fibra óptica e iluminação em LED.</p>
+          </article>
+          <article class="feature">
+            <span class="feature__n">06</span>
+            <svg class="feature__icon" viewBox="0 0 48 48"><path d="M24 42C12 34 8 26 8 18a16 16 0 0132 0c0 8-4 16-16 24z"/><path d="M24 42V20"/></svg>
+            <h3>Drenagem viva</h3>
+            <p>Jardins de chuva e pavimento permeável nas áreas comuns.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Masterplan / lotes -->
+    <section class="lots" id="lotes">
+      <div class="container">
+        <div class="lots__head">
+          <div>
+            <p class="eyebrow reveal">Implantação</p>
+            <h2 class="title reveal">Escolha o seu lugar.</h2>
+          </div>
+          <div class="filters reveal" role="group" aria-label="Filtrar lotes">
+            <button class="chip is-active" data-filter="all">Todos <b id="cAll"></b></button>
+            <button class="chip" data-filter="disponivel"><i class="dot dot--disponivel"></i>Disponíveis <b id="cDisp"></b></button>
+            <button class="chip" data-filter="reservado"><i class="dot dot--reservado"></i>Reservados <b id="cRes"></b></button>
+            <button class="chip" data-filter="vendido"><i class="dot dot--vendido"></i>Vendidos <b id="cVend"></b></button>
+          </div>
+        </div>
+
+        <div class="lots__body">
+          <div class="map reveal" id="mapWrap">
+            <svg id="masterplan" viewBox="0 0 1000 620" role="img" aria-label="Mapa de implantação dos lotes"></svg>
+            <div class="map__tip" id="mapTip" role="status"></div>
+          </div>
+
+          <aside class="lotcard reveal" id="lotCard" aria-live="polite">
+            <div class="lotcard__empty" id="lotEmpty">
+              <svg viewBox="0 0 48 48"><path d="M24 4v8M24 36v8M4 24h8M36 24h8"/><circle cx="24" cy="24" r="10"/></svg>
+              <p>Toque em um lote no mapa para ver área, frente e valor.</p>
+            </div>
+            <div class="lotcard__info" id="lotInfo" hidden>
+              <span class="lotcard__status" id="lotStatus"></span>
+              <h3 class="lotcard__id" id="lotId"></h3>
+              <dl class="lotcard__dl">
+                <div><dt>Área</dt><dd id="lotArea"></dd></div>
+                <div><dt>Frente × fundo</dt><dd id="lotDims"></dd></div>
+                <div><dt>Orientação</dt><dd id="lotSun"></dd></div>
+                <div><dt>Valor</dt><dd id="lotPrice"></dd></div>
+              </dl>
+              <div class="sim">
+                <div class="sim__row">
+                  <label for="simEntrada">Entrada <b id="simEntradaV">20%</b></label>
+                  <input type="range" id="simEntrada" min="10" max="60" step="5" value="20">
+                </div>
+                <div class="sim__row">
+                  <label for="simPrazo">Prazo <b id="simPrazoV">120 meses</b></label>
+                  <input type="range" id="simPrazo" min="12" max="180" step="12" value="120">
+                </div>
+                <p class="sim__out">Parcelas de <strong id="simParcela">—</strong><small>Simulação ilustrativa · 0,69% a.m.</small></p>
+              </div>
+              <a href="#contato" class="btn btn--solid btn--block" id="lotInterest">Tenho interesse neste lote</a>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Faixa com frame -->
+    <section class="band" aria-hidden="true">
+      <div class="band__img" id="bandImg"></div>
+      <p class="band__quote container">“A cidade boa é aquela que se percorre<br><em>sem pressa.</em>”</p>
+    </section>
+
+    <!-- 8. Localização -->
+    <section class="location" id="localizacao">
+      <div class="container location__grid">
+        <div>
+          <p class="eyebrow reveal">Localização</p>
+          <h2 class="title reveal">Perto de tudo,<br>longe do ruído.</h2>
+          <p class="reveal">Rodovia das Flores, km 12 · Serra Azul. Acesso asfaltado e duplicado, a poucos minutos do que importa.</p>
+          <ul class="distances">
+            <li class="reveal"><span>Centro da cidade</span><b>12 min</b></li>
+            <li class="reveal"><span>Escolas e creches</span><b>5 min</b></li>
+            <li class="reveal"><span>Hospital regional</span><b>15 min</b></li>
+            <li class="reveal"><span>Shopping Serra Azul</span><b>9 min</b></li>
+            <li class="reveal"><span>Aeroporto</span><b>35 min</b></li>
+          </ul>
+        </div>
+        <div class="locmap reveal">
+          <svg viewBox="0 0 500 500" aria-label="Mapa ilustrativo de localização" role="img">
+            <defs><pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="currentColor" stroke-opacity=".07"/></pattern></defs>
+            <rect width="500" height="500" fill="url(#grid)"/>
+            <path class="locmap__river" d="M-10 380 C 80 340, 140 420, 230 380 S 380 300, 520 340"/>
+            <path class="locmap__road" d="M40 470 C 120 400, 160 330, 220 300 S 340 230, 380 140 S 440 60, 470 30"/>
+            <path class="locmap__route" id="route" d="M110 120 C 150 170, 190 230, 220 300"/>
+            <g class="locmap__poi"><circle cx="380" cy="140" r="6"/><text x="392" y="144">Centro</text></g>
+            <g class="locmap__poi"><circle cx="300" cy="420" r="6"/><text x="312" y="424">Hospital</text></g>
+            <g class="locmap__poi"><circle cx="160" cy="250" r="6"/><text x="70" y="254">Escolas</text></g>
+            <g class="locmap__poi"><circle cx="420" cy="260" r="6"/><text x="350" y="290">Shopping</text></g>
+            <g class="locmap__site"><circle cx="110" cy="120" r="26" class="locmap__pulse"/><circle cx="110" cy="120" r="10"/><text x="140" y="108">Reserva</text><text x="140" y="126">Serena</text></g>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. Arquitetas -->
+    <section class="team" id="arquitetas">
+      <div class="container">
+        <p class="eyebrow reveal">Quem assina</p>
+        <h2 class="title reveal">Coletivo Lume<br><em>Arquitetas</em></h2>
+        <p class="team__intro reveal">Três arquitetas e urbanistas que acreditam em cidades mais gentis. Há doze anos projetamos bairros, casas e espaços públicos onde a paisagem vem primeiro.</p>
+        <div class="team__grid">
+          <article class="person reveal">
+            <div class="person__mono">HD</div>
+            <h3>Helena Duarte</h3>
+            <p>Urbanismo e paisagem</p>
+          </article>
+          <article class="person reveal">
+            <div class="person__mono">MA</div>
+            <h3>Marina Assis</h3>
+            <p>Arquitetura residencial</p>
+          </article>
+          <article class="person reveal">
+            <div class="person__mono">CB</div>
+            <h3>Clara Bittencourt</h3>
+            <p>Infraestrutura sustentável</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. Empreendimentos (portfólio fictício) -->
+    <section class="devs" id="empreendimentos">
+      <div class="container">
+        <div class="devs__head">
+          <div>
+            <p class="eyebrow reveal">Empreendimentos</p>
+            <h2 class="title reveal">Outros bairros<br>que <em>desenhamos.</em></h2>
+          </div>
+          <p class="devs__intro reveal">Cada loteamento nasce do terreno: da curva do rio, da posição do sol, das árvores que já estavam lá.</p>
+        </div>
+        <div class="devs__grid" id="devGrid"></div>
+        <div class="devs__dots" id="devDots" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- 11. Contato -->
+    <section class="contact" id="contato">
+      <div class="container contact__grid">
+        <div>
+          <p class="eyebrow reveal">Contato</p>
+          <h2 class="title reveal">Venha caminhar<br>pelo terreno.</h2>
+          <p class="reveal">Agende uma visita guiada com uma das arquitetas do projeto. Atendemos de terça a domingo, das 9h às 17h.</p>
+          <p class="contact__line reveal"><span>Central de vendas</span><b>(00) 0000-0000</b></p>
+        </div>
+        <form class="form reveal" id="form" novalidate>
+          <div class="field"><input id="fNome" name="nome" type="text" placeholder=" " autocomplete="name" required><label for="fNome">Nome</label></div>
+          <div class="field"><input id="fTel" name="telefone" type="tel" placeholder=" " autocomplete="tel" inputmode="tel" required><label for="fTel">Telefone</label></div>
+          <div class="field"><input id="fEmail" name="email" type="email" placeholder=" " autocomplete="email" required><label for="fEmail">E-mail</label></div>
+          <div class="field"><input id="fLote" name="lote" type="text" placeholder=" "><label for="fLote">Lote de interesse (opcional)</label></div>
+          <button class="btn btn--solid btn--block" type="submit">Quero agendar minha visita</button>
+          <p class="form__note">Projeto fictício para demonstração. Nenhum dado é enviado.</p>
+          <div class="form__ok" id="formOk" hidden>
+            <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/><path d="M15 25l6 6 12-13"/></svg>
+            <h3>Obrigada!</h3>
+            <p>Entraremos em contato em breve para combinar sua visita.</p>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__grid">
+      <a href="#topo" class="brand"><svg viewBox="0 0 64 64" class="brand__logo" aria-hidden="true"><path d="M8 52 L32 12 L56 52" /><path d="M20 52 L32 32 L44 52" /></svg><span>Reserva Serena</span></a>
+      <p>Projeto urbanístico: Coletivo Lume Arquitetas · Empreendimento fictício, criado para fins de demonstração. Imagens meramente ilustrativas.</p>
+      <p>© 2026</p>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+  <script src="/js/main.js" defer></script>
+</body>
+</html>
