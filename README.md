@@ -1,4 +1,4 @@
-# Reserva Serena — página de vendas de loteamento
+# Loteamentos — página de vendas de loteamento
 
 Site estático (HTML + CSS + JS puro), sem build. Projeto das arquitetas Kamylle Frazão,
 Maria Eduarda e Ana Vitória. Lotes, quadras e quadro de áreas são reais; nome do

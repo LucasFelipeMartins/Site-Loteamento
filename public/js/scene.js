@@ -1,5 +1,5 @@
 /* ===========================================================
-   Reserva Serena — cena procedural
+   Loteamentos — cena procedural
    Uma maquete do loteamento desenhada em tempo real no <canvas>,
    a partir da implantação em js/data.js:
    topografia → traçado das ruas → lotes → paisagismo → construções.
