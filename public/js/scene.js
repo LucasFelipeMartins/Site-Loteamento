@@ -1,24 +1,18 @@
 /* ===========================================================
    Reserva Serena — cena procedural
-   Uma maquete do loteamento desenhada em tempo real no <canvas>:
-   topografia → traçado das ruas → lotes → paisagismo → casas.
+   Uma maquete do loteamento desenhada em tempo real no <canvas>,
+   a partir da implantação em js/data.js:
+   topografia → traçado das ruas → lotes → paisagismo → construções.
    Nítida em qualquer resolução e sem nenhum arquivo para baixar.
 
    API:  SerenaScene.render(ctx, p, opts)
          p    = progresso 0..1 da "obra"
-         opts = { camera: 'hero' | 'flip' | 'band' }
+         opts = { camera: 'hero' | 'flip' | 'band', dpr }
    =========================================================== */
 (function () {
   'use strict';
 
-  const BLOCKS = [
-    { id: 'A', x: 60,  y: 58,  w: 360, h: 112, cols: 13 },
-    { id: 'B', x: 480, y: 58,  w: 460, h: 112, cols: 17 },
-    { id: 'C', x: 60,  y: 222, w: 360, h: 112, cols: 13 },
-    { id: 'D', x: 480, y: 222, w: 270, h: 112, cols: 10 },
-    { id: 'E', x: 60,  y: 386, w: 500, h: 112, cols: 18 },
-    { id: 'F', x: 620, y: 386, w: 320, h: 112, cols: 12 },
-  ];
+  const DATA = window.SerenaData;
   const WW = 1000, WH = 620;
 
   /* ---------- utilidades ---------- */
@@ -29,6 +23,7 @@
   const easeBack = t => { if (t <= 0) return 0; if (t >= 1) return 1; const c = 1.6, x = t - 1; return 1 + (c + 1) * x * x * x + c * x * x; };
   const rng = seed => { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
   const rgb = (c, k = 1, a = 1) => `rgba(${Math.round(c[0] * k)},${Math.round(c[1] * k)},${Math.round(c[2] * k)},${a})`;
+  const polyLen = pts => { let l = 0; for (let i = 1; i < pts.length; i++) l += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return l; };
 
   const C = {
     bg: [246, 243, 237],
@@ -37,11 +32,16 @@
     ink: [42, 41, 37],
     slabTop: [241, 236, 227],
     slabSide: [222, 214, 200],
-    street: [229, 222, 209],
+    street: [226, 219, 206],
+    sidewalk: [236, 231, 222],
     soil: [234, 227, 213],
     garden: [220, 228, 208],
     green: [214, 224, 203],
-    water: [203, 220, 226],
+    praca: [205, 218, 194],
+    path: [236, 228, 212],
+    water: [190, 211, 219],
+    bike: [196, 148, 120],
+    track: [214, 186, 150],
     trunk: [160, 146, 126],
     foundation: [214, 207, 194],
     glass: [118, 138, 148],
@@ -56,74 +56,77 @@
   /* ---------- mundo ---------- */
   const world = (() => {
     const r = rng(20261);
-    const W = { streets: [], lots: [], houses: [], trees: [], greens: [], water: [], contours: [], labels: [] };
+    const W = { streets: [], lots: [], houses: [], trees: [], contours: [], labels: [], crosswalks: [] };
 
-    const segs = [[30, 30, 970, 30], [30, 524, 970, 524], [30, 196, 970, 196], [30, 360, 970, 360],
-      [30, 30, 30, 524], [970, 30, 970, 524], [450, 30, 450, 524], [590, 360, 590, 524], [770, 196, 770, 360]];
-    segs.forEach((s, i) => W.streets.push({ x1: s[0], y1: s[1], x2: s[2], y2: s[3], hw: 11, t0: 0.09 + i * 0.022 }));
+    DATA.streets.forEach((s, i) => W.streets.push({ ...s, t0: 0.09 + i * 0.03 }));
 
-    BLOCKS.forEach((b, bi) => {
-      const lw = b.w / b.cols, half = b.h / 2;
-      W.labels.push({ x: b.x, y: b.y - 9, text: 'QUADRA ' + b.id });
-      for (let row = 0; row < 2; row++) for (let c = 0; c < b.cols; c++) {
-        const x = b.x + c * lw, y = b.y + row * half;
-        const lot = { x: x + 0.9, y: y + 0.9, w: lw - 1.8, h: half - 1.8, t0: 0.27 + bi * 0.024 + c * 0.0035 + row * 0.008 };
-        W.lots.push(lot);
-        if (r() < 0.7) {
-          const fw = lot.w * (0.6 + r() * 0.14), fd = lot.h * (0.36 + r() * 0.14);
-          const fx = lot.x + (lot.w - fw) / 2;
-          const fy = row === 0 ? lot.y + 6 : lot.y + lot.h - 6 - fd;
-          const tall = r() < 0.28;
-          const h = {
-            type: 'house', x0: fx, y0: fy, x1: fx + fw, y1: fy + fd, cx: fx + fw / 2, cy: fy + fd / 2,
-            hw: tall ? 16 + r() * 2 : 9 + r() * 2.5, hr: 5.5 + r() * 2.5, tall,
-            wall: WALLS[(r() * WALLS.length) | 0], roof: ROOFS[(r() * ROOFS.length) | 0],
-            t0: 0.55 + (((x - 60) / 880) * 0.55 + (1 - (y - 58) / 440) * 0.45) * 0.27 + r() * 0.035, dur: 0.085,
-          };
-          lot.house = h;
-          W.houses.push(h);
-        }
+    // lotes e construções
+    DATA.lots.forEach((l, i) => {
+      const lot = { x: l.x + 0.9, y: l.y + 0.9, w: l.w - 1.8, h: l.h - 1.8, t0: 0.27 + (l.q - 1) * 0.02 + (i % 10) * 0.004 };
+      W.lots.push(lot);
+      const front = l.front;
+      let b;
+      if (l.use === 'Residencial') {
+        const fw = lot.w * (0.66 + r() * 0.1), fd = lot.h * (0.36 + r() * 0.1);
+        const tall = r() < 0.35;
+        b = { fw, fd, hw: tall ? 21 + r() * 2 : 12 + r() * 3, hr: 8 + r() * 3, tall, roofType: 'gable',
+          wall: WALLS[(r() * WALLS.length) | 0], roof: ROOFS[(r() * ROOFS.length) | 0] };
+      } else if (l.use === 'Comercial') {
+        b = { fw: lot.w * 0.86, fd: lot.h * 0.52, hw: 24, hr: 0, tall: true, roofType: 'flat', wall: [246, 240, 230], roof: [214, 206, 194] };
+      } else {
+        b = { fw: lot.w * 0.86, fd: lot.h * 0.62, hw: 17, hr: 0, tall: false, roofType: 'flat', wall: [238, 242, 243], roof: [200, 210, 214] };
       }
+      const fx = lot.x + (lot.w - b.fw) / 2;
+      const fy = front === 'N' ? lot.y + 9 : lot.y + lot.h - 9 - b.fd;
+      const h = { type: 'house', ...b, x0: fx, y0: fy, x1: fx + b.fw, y1: fy + b.fd, cx: fx + b.fw / 2, cy: fy + b.fd / 2,
+        t0: 0.56 + ((l.x - 250) / 540) * 0.26 + r() * 0.04, dur: 0.09 };
+      lot.house = h;
+      W.houses.push(h);
     });
 
-    const inBlock = (x, y, m) => BLOCKS.some(b => x > b.x - m && x < b.x + b.w + m && y > b.y - m && y < b.y + b.h + m);
-    const nearStreet = (x, y, m) => W.streets.some(s => {
+    // pontos de ônibus (abrigo pequeno)
+    DATA.busStops.forEach(b => W.houses.push({ type: 'house', roofType: 'flat', x0: b.x - 9, y0: b.y - 3.5, x1: b.x + 9, y1: b.y + 3.5, cx: b.x, cy: b.y,
+      hw: 9, hr: 0, wall: [232, 236, 238], roof: [120, 140, 150], t0: 0.62, dur: 0.06, small: true }));
+
+    DATA.quadras.forEach(q => W.labels.push({ x: q.x0, y: q.y0 - 7, text: 'QUADRA ' + q.q }));
+    W.labels.push({ x: 60, y: 226, text: 'PRAÇA' });
+
+    // faixas de pedestre na boca de cada rua transversal
+    DATA.streets.filter(s => s.cross).forEach(s => {
+      for (const yy of [s.y1 + DATA.HW + 3, s.y2 - DATA.HW - 9]) W.crosswalks.push({ x: s.x1, y: yy });
+    });
+
+    // árvores
+    const lotsIn = (x, y, m) => DATA.lots.some(l => x > l.x - m && x < l.x + l.w + m && y > l.y - m && y < l.y + l.h + m);
+    const onStreet = (x, y, m) => DATA.streets.some(s => {
       const dx = s.x2 - s.x1, dy = s.y2 - s.y1, len2 = dx * dx + dy * dy;
       const t = clamp(((x - s.x1) * dx + (y - s.y1) * dy) / len2);
       return Math.hypot(x - (s.x1 + dx * t), y - (s.y1 + dy * t)) < s.hw + m;
     });
-    const addTree = (x, y, big, t0) => W.trees.push({
-      type: 'tree', cx: x, cy: y, r: (big ? 6.5 : 4.5) + r() * 3, h: (big ? 13 : 9) + r() * 6,
-      col: TREES[(r() * TREES.length) | 0], t0,
-    });
+    const inside = (x, y, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+    const nearStream = (x, y, m) => DATA.stream.some((q, i) => i > 0 && (() => {
+      const a = DATA.stream[i - 1], dx = q[0] - a[0], dy = q[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy));
+      return Math.hypot(x - (a[0] + dx * t), y - (a[1] + dy * t)) < m;
+    })());
+    const ok = (x, y) => inside(x, y, DATA.site) && !lotsIn(x, y, 1) && !onStreet(x, y, -3) && !nearStream(x, y, 9);
+    const addTree = (x, y, big, t0) => W.trees.push({ type: 'tree', cx: x, cy: y, r: (big ? 7 : 5) + r() * 3, h: (big ? 15 : 10) + r() * 6, col: TREES[(r() * TREES.length) | 0], t0 });
 
-    // árvores de calçada
-    W.streets.forEach(s => {
+    // calçadas
+    DATA.streets.forEach(s => {
       const len = Math.hypot(s.x2 - s.x1, s.y2 - s.y1), nx = -(s.y2 - s.y1) / len, ny = (s.x2 - s.x1) / len;
-      for (let d = 18; d < len; d += 38) {
-        for (const side of [-1, 1]) {
-          const x = s.x1 + (s.x2 - s.x1) * d / len + nx * 19 * side, y = s.y1 + (s.y2 - s.y1) * d / len + ny * 19 * side;
-          if (x < 14 || x > 986 || y < 14 || y > 540) continue;
-          if (inBlock(x, y, 3) || nearStreet(x, y, 4)) continue;
-          if (x > 780 && x < 950 && y > 210 && y < 345) continue;
-          addTree(x, y, false, 0.43 + (d / len) * 0.08 + r() * 0.03);
-        }
+      for (let d = 20; d < len; d += 44) for (const side of [-1, 1]) {
+        const x = s.x1 + (s.x2 - s.x1) * d / len + nx * (s.hw - 3) * side, y = s.y1 + (s.y2 - s.y1) * d / len + ny * (s.hw - 3) * side;
+        if (ok(x, y) && !W.trees.some(t => Math.hypot(t.cx - x, t.cy - y) < 14)) addTree(x, y, false, 0.43 + (d / len) * 0.08 + r() * 0.03);
       }
     });
-
-    // parque linear
-    const park = [];
-    for (let x = -30; x <= 1030; x += 20) park.push([x, 548 + Math.sin(x * 0.012) * 9 + Math.sin(x * 0.031) * 4]);
-    park.push([1030, 650], [-30, 650]);
-    W.greens.push(park);
-    for (let i = 0; i < 46; i++) addTree(10 + r() * 980, 566 + r() * 60, true, 0.46 + r() * 0.1);
-
-    // clube + lago
-    W.greens.push([[790, 222], [940, 222], [940, 336], [790, 336]]);
-    const lake = [];
-    for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; lake.push([865 + Math.cos(a) * (52 + Math.sin(a * 3) * 4), 284 + Math.sin(a) * 30]); }
-    W.water.push(lake);
-    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + r() * 0.3; addTree(865 + Math.cos(a) * 68, 280 + Math.sin(a) * 44, false, 0.48 + r() * 0.06); }
+    // áreas verdes e praça (amostragem em grade com variação)
+    for (let y = 30; y < 615; y += 26) for (let x = 30; x < 980; x += 26) {
+      const jx = x + (r() - 0.5) * 18, jy = y + (r() - 0.5) * 18;
+      const inPraca = inside(jx, jy, DATA.praca);
+      if (!ok(jx, jy) || inside(jx, jy, DATA.pista) && !inPraca && r() < 0.55) continue;
+      if (inPraca && Math.hypot(jx - 122, jy - 334) < 62) continue; // clareira da praça
+      if (r() < (inPraca ? 0.5 : 0.42)) addTree(jx, jy, true, 0.45 + r() * 0.12);
+    }
 
     // curvas de nível
     for (let i = 0; i < 8; i++) {
@@ -131,12 +134,12 @@
       for (let k = 0; k <= 80; k++) {
         const a = k / 80 * Math.PI * 2;
         const rr = R * (1 + 0.13 * Math.sin(3 * a + i * 0.7) + 0.06 * Math.sin(5 * a + i * 1.9));
-        pts.push([430 + Math.cos(a) * rr * 1.45, 300 + Math.sin(a) * rr]);
+        pts.push([480 + Math.cos(a) * rr * 1.45, 310 + Math.sin(a) * rr]);
       }
-      let len = 0; for (let k = 1; k < pts.length; k++) len += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
-      W.contours.push({ pts, t0: 0.01 + i * 0.016, len });
+      W.contours.push({ pts, t0: 0.01 + i * 0.016, len: polyLen(pts) });
     }
 
+    W.streamLen = polyLen(DATA.stream);
     W.objects = [...W.houses, ...W.trees];
     return W;
   })();
@@ -146,15 +149,15 @@
     const portrait = ch > cw * 1.1;
     const th0 = portrait ? Math.PI / 2 : 0;
     if (mode === 'band') {
-      return fit({ theta: th0 - 0.95, phi: 0.56, fx: 640, fy: 360, zoom: portrait ? 2.4 : 1.9, oyK: 0.5 }, cw, ch, portrait, 1);
+      return fit({ theta: th0 - 0.95, phi: 0.56, fx: 470, fy: 330, zoom: portrait ? 2.6 : 2.1, oyK: 0.5 }, cw, ch, portrait, 1);
     }
     const tilt = smooth(0.3, 0.66, p);
     const cam = {
       theta: th0 - smooth(0.22, 1, p) * 0.78,
       phi: lerp(Math.PI / 2, 0.6, tilt),
-      fx: lerp(500, 540, smooth(0.62, 1, p)),
-      fy: lerp(300, 350, smooth(0.62, 1, p)),
-      zoom: lerp(mode === 'flip' ? 1 : 1.04, mode === 'flip' ? 1.22 : 1.36, smooth(0.6, 1, p)) * lerp(1.06, 1, smooth(0, 0.3, p)),
+      fx: lerp(500, 500, smooth(0.62, 1, p)),
+      fy: lerp(318, 330, smooth(0.62, 1, p)),
+      zoom: lerp(mode === 'flip' ? 1 : 1.04, mode === 'flip' ? 1.4 : 1.6, smooth(0.6, 1, p)) * lerp(1.06, 1, smooth(0, 0.3, p)),
       oyK: mode === 'flip' ? 0.52 : (portrait ? 0.56 : 0.57),
     };
     return fit(cam, cw, ch, portrait, tilt);
@@ -183,8 +186,9 @@
     const showZ = cp > 0.03;
     const tilt = clamp((Math.PI / 2 - cam.phi) / (Math.PI / 2 - 0.6));
 
-    const path = pts => { ctx.beginPath(); for (let i = 0; i < pts.length; i++) { const q = pts[i]; const X = px(q[0], q[1]), Y = py(q[0], q[1], q[2] || 0); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); } ctx.closePath(); };
+    const path = (pts, close = true) => { ctx.beginPath(); for (let i = 0; i < pts.length; i++) { const q = pts[i]; const X = px(q[0], q[1]), Y = py(q[0], q[1], q[2] || 0); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); } if (close) ctx.closePath(); };
     const fillPoly = (pts, color) => { path(pts); ctx.fillStyle = color; ctx.fill(); };
+    const strokeLine = (pts, color, width, close = false, dash) => { path(pts, close); ctx.strokeStyle = color; ctx.lineWidth = width; if (dash) ctx.setLineDash(dash); ctx.stroke(); if (dash) ctx.setLineDash([]); };
 
     ctx.fillStyle = rgb(C.bg);
     ctx.fillRect(0, 0, cw, ch);
@@ -220,8 +224,7 @@
       for (const c of world.contours) {
         const k = easeOut(smooth(c.t0, c.t0 + 0.13, p));
         if (k <= 0) continue;
-        ctx.beginPath();
-        c.pts.forEach((q, i) => { const X = px(q[0], q[1]), Y = py(q[0], q[1], 0); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+        path(c.pts, false);
         const len = c.len * S;
         ctx.setLineDash([len * k, len]);
         ctx.stroke();
@@ -229,14 +232,34 @@
       ctx.setLineDash([]);
     }
 
-    /* áreas verdes e água */
+    /* terreno: contorno a traço, depois área verde permeável */
     const gr = smooth(0.42, 0.56, p);
+    const siteK = easeOut(smooth(0.04, 0.2, p));
+    if (gr > 0) fillPoly(DATA.site, rgb(C.green, 1, gr));
+    if (siteK > 0) {
+      const len = polyLen(DATA.site.concat([DATA.site[0]])) * S;
+      path(DATA.site); ctx.strokeStyle = rgb(C.ink, 1, 0.5 * (1 - 0.6 * gr)); ctx.lineWidth = 1.2 * dpr;
+      ctx.setLineDash([len * siteK, len]); ctx.stroke(); ctx.setLineDash([]);
+    }
+    /* praça */
     if (gr > 0) {
-      world.greens.forEach(g => fillPoly(g, rgb(C.green, 1, gr)));
-      world.water.forEach(w => {
-        fillPoly(w, rgb(C.water, 1, gr));
-        ctx.strokeStyle = rgb([255, 255, 255], 1, 0.5 * gr); ctx.lineWidth = 1.2 * dpr; ctx.stroke();
-      });
+      fillPoly(DATA.praca, rgb(C.praca, 1, gr));
+      ctx.strokeStyle = rgb(C.path, 1, gr); ctx.lineWidth = 7 * S;
+      // caminho circular da praça (polígono, para acompanhar a perspectiva)
+      ctx.beginPath();
+      for (let k = 0; k <= 40; k++) { const a = k / 40 * Math.PI * 2, x = 122 + Math.cos(a) * 48, y = 334 + Math.sin(a) * 48; k ? ctx.lineTo(px(x, y), py(x, y, 0)) : ctx.moveTo(px(x, y), py(x, y, 0)); }
+      ctx.stroke();
+      strokeLine([[122, 240], [122, 286]], rgb(C.path, 1, gr), 6 * S);
+      strokeLine([[170, 334], [200, 334]], rgb(C.path, 1, gr), 6 * S);
+      strokeLine([[122, 382], [122, 432]], rgb(C.path, 1, gr), 6 * S);
+    }
+    /* córrego */
+    const stK = easeOut(smooth(0.02, 0.2, p));
+    if (stK > 0) {
+      const len = world.streamLen * S;
+      path(DATA.stream, false);
+      ctx.strokeStyle = rgb(C.water, 1, 0.5 + 0.5 * gr); ctx.lineWidth = lerp(2 * dpr, 9 * S, gr);
+      ctx.setLineDash([len * stK, len]); ctx.stroke(); ctx.setLineDash([]);
     }
 
     /* ruas: primeiro a linha a nanquim, depois o asfalto */
@@ -245,10 +268,13 @@
       const k = easeOut(smooth(s.t0, s.t0 + 0.12, p));
       if (k <= 0) continue;
       const fk = easeOut(smooth(s.t0 + 0.05, s.t0 + 0.17, p));
-      const dx = s.x2 - s.x1, dy = s.y2 - s.y1, len = Math.hypot(dx, dy), nx = -dy / len * s.hw, ny = dx / len * s.hw;
+      const dx = s.x2 - s.x1, dy = s.y2 - s.y1, len = Math.hypot(dx, dy);
       if (fk > 0) {
         const ex = s.x1 + dx * fk, ey = s.y1 + dy * fk;
-        fillPoly([[s.x1 + nx, s.y1 + ny], [ex + nx, ey + ny], [ex - nx, ey - ny], [s.x1 - nx, s.y1 - ny]], rgb(C.street, 1, 0.35 + 0.65 * slabA));
+        const a = 0.35 + 0.65 * slabA;
+        const band = hw => { const nx = -dy / len * hw, ny = dx / len * hw; return [[s.x1 + nx, s.y1 + ny], [ex + nx, ey + ny], [ex - nx, ey - ny], [s.x1 - nx, s.y1 - ny]]; };
+        fillPoly(band(s.hw), rgb(C.sidewalk, 1, a));
+        fillPoly(band(s.hw - 6), rgb(C.street, 1, a));
       }
       if (inkFade > 0) {
         const ex = s.x1 + dx * k, ey = s.y1 + dy * k;
@@ -257,13 +283,25 @@
         if (k < 1) { ctx.fillStyle = rgb(C.ink, 1, inkFade); ctx.beginPath(); ctx.arc(px(ex, ey), py(ex, ey, 0), 2.4 * dpr, 0, 7); ctx.fill(); }
       }
     }
-    // faixa central tracejada
+    // sinalização: faixa central e faixas de pedestre
     const dashA = smooth(0.5, 0.62, p);
     if (dashA > 0) {
-      ctx.strokeStyle = rgb([255, 255, 255], 1, 0.8 * dashA); ctx.lineWidth = 1 * dpr; ctx.setLineDash([5 * S, 7 * S]);
+      ctx.strokeStyle = rgb([255, 255, 255], 1, 0.85 * dashA); ctx.lineWidth = 1.2 * dpr; ctx.setLineDash([6 * S, 8 * S]);
       ctx.beginPath();
-      for (const s of world.streets.slice(1, 4).concat(world.streets.slice(6))) { ctx.moveTo(px(s.x1, s.y1), py(s.x1, s.y1, 0)); ctx.lineTo(px(s.x2, s.y2), py(s.x2, s.y2, 0)); }
+      for (const s of world.streets) if (s.dash) { ctx.moveTo(px(s.x1, s.y1), py(s.x1, s.y1, 0)); ctx.lineTo(px(s.x2, s.y2), py(s.x2, s.y2, 0)); }
       ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = rgb([255, 255, 255], 1, 0.9 * dashA);
+      for (const c of world.crosswalks) for (let i = -2; i <= 2; i++) {
+        const x = c.x + i * 6 - 1.5;
+        fillPoly([[x, c.y], [x + 3, c.y], [x + 3, c.y + 6], [x, c.y + 6]], rgb([255, 255, 255], 1, 0.9 * dashA));
+      }
+    }
+    // ciclovia e pista de corrida
+    const loopA = smooth(0.5, 0.62, p);
+    if (loopA > 0) {
+      strokeLine(DATA.ciclovia, rgb(C.bike, 1, 0.75 * loopA), 5 * S, true);
+      strokeLine(DATA.pista, rgb(C.track, 1, 0.8 * loopA), 4 * S, true);
+      strokeLine(DATA.pista, rgb([255, 255, 255], 1, 0.7 * loopA), 0.8 * dpr, true, [4 * S, 6 * S]);
     }
 
     /* lotes */
@@ -271,14 +309,13 @@
     for (const l of world.lots) {
       const k = smooth(l.t0, l.t0 + 0.05, p);
       if (k <= 0) continue;
-      const pts = [[l.x, l.y], [l.x + l.w, l.y], [l.x + l.w, l.y + l.h], [l.x, l.y + l.h]];
-      path(pts);
+      path([[l.x, l.y], [l.x + l.w, l.y], [l.x + l.w, l.y + l.h], [l.x, l.y + l.h]]);
       if (soilA > 0) {
         const hk = l.house ? smooth(l.house.t0 + l.house.dur * 0.7, l.house.t0 + l.house.dur * 1.4, p) : 0;
         ctx.fillStyle = hk > 0 ? rgb(C.soil.map((v, i) => lerp(v, C.garden[i], hk)), 1, soilA) : rgb(C.soil, 1, soilA);
         ctx.fill();
       }
-      ctx.strokeStyle = rgb(C.ink, 1, 0.32 * k * (1 - 0.45 * soilA)); ctx.lineWidth = 0.8 * dpr; ctx.stroke();
+      ctx.strokeStyle = rgb(C.ink, 1, 0.34 * k * (1 - 0.45 * soilA)); ctx.lineWidth = 0.9 * dpr; ctx.stroke();
     }
 
     /* rótulos da planta */
@@ -333,9 +370,10 @@
       const k = clamp((p - h.t0) / h.dur);
       if (k <= 0) return;
       const { x0, y0, x1, y1 } = h;
+      const gable = h.roofType === 'gable';
       const hw = h.hw * easeOut(clamp((k - 0.12) / 0.55));
       const rk = easeOut(clamp((k - 0.62) / 0.38));
-      const hr = h.hr * rk;
+      const hr = gable ? h.hr * rk : 0;
       const xc = (x0 + x1) / 2;
       const line = rgb(C.ink, 1, 0.22 * tilt + 0.08);
 
@@ -358,23 +396,26 @@
           path(pts); ctx.fillStyle = rgb(h.wall, Math.min(1.02, shade)); ctx.fill();
           ctx.strokeStyle = line; ctx.lineWidth = 0.7 * dpr; ctx.stroke();
           // janelas
-          if (k > 0.7 && S > 0.35) {
-            const rows = h.tall ? [[0.16, 0.4], [0.58, 0.82]] : [[0.3, 0.68]];
+          if (k > 0.7 && S > 0.35 && !h.small) {
+            const rows = h.tall ? [[0.14, 0.4], [0.58, 0.84]] : [[0.3, 0.68]];
             const ga = smooth(0.7, 0.9, k);
-            for (const [z0, z1] of rows) {
-              const u0 = 0.3, u1 = 0.7;
+            const segs = h.roofType === 'flat' ? [[0.1, 0.45], [0.55, 0.9]] : [[0.3, 0.7]];
+            for (const [z0, z1] of rows) for (const [u0, u1] of segs) {
               const ax = lerp(w.a[0], w.b[0], u0), ay = lerp(w.a[1], w.b[1], u0), bx = lerp(w.a[0], w.b[0], u1), by = lerp(w.a[1], w.b[1], u1);
               fillPoly([[ax, ay, hw * z0], [bx, by, hw * z0], [bx, by, hw * z1], [ax, ay, hw * z1]], rgb(C.glass, shade * 1.05, 0.55 * ga));
             }
           }
         }
       }
-      // topo (laje) enquanto o telhado não cobre
-      if (rk < 1) fillPoly([[x0, y0, hw], [x1, y0, hw], [x1, y1, hw], [x0, y1, hw]], rgb(h.wall, 1.02));
+      // topo: laje (casas, antes do telhado) ou cobertura plana (comércio, institucional)
+      if (!gable || rk < 1) {
+        fillPoly([[x0, y0, hw], [x1, y0, hw], [x1, y1, hw], [x0, y1, hw]], gable ? rgb(h.wall, 1.02) : rgb(h.roof, 1, 0.4 + 0.6 * rk));
+        if (!gable && rk > 0) { ctx.strokeStyle = line; ctx.lineWidth = 0.7 * dpr; ctx.stroke(); }
+      }
 
       // telhado de duas águas
-      if (hr > 0.05) {
-        const o = 1.6, half = xc - x0 + o;
+      if (gable && hr > 0.05) {
+        const o = 1.8, half = xc - x0 + o;
         const faces = [
           { pts: [[x0 - o, y0 - o, hw - 0.6], [xc, y0 - o, hw + hr], [xc, y1 + o, hw + hr], [x0 - o, y1 + o, hw - 0.6]], n: [-hr, 0, half] },
           { pts: [[xc, y0 - o, hw + hr], [x1 + o, y0 - o, hw - 0.6], [x1 + o, y1 + o, hw - 0.6], [xc, y1 + o, hw + hr]], n: [hr, 0, half] },
@@ -389,7 +430,7 @@
       }
     }
 
-    /* norte e escala, só na planta */
+    /* norte, só na planta */
     const planA = 1 - smooth(0.32, 0.45, p);
     if (planA > 0.01 && opts.camera !== 'band') {
       const r = 13 * dpr, cx = cw - 46 * dpr, cy = ch - 70 * dpr;
@@ -402,5 +443,5 @@
     }
   }
 
-  window.SerenaScene = { render, BLOCKS };
+  window.SerenaScene = { render };
 })();

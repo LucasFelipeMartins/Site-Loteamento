@@ -11,8 +11,6 @@
   const easeOut = t => 1 - Math.pow(1 - t, 3);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
-  const brl2 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const pad3 = n => String(n).padStart(3, '0');
 
   /* ---------------------------------------------------------
@@ -331,91 +329,88 @@
   }
 
   /* ---------------------------------------------------------
-     Masterplan (SVG gerado)
+     Masterplan (SVG gerado a partir de js/data.js)
      --------------------------------------------------------- */
+  const DATA = window.SerenaData;
   const svg = $('#masterplan');
   const NS = 'http://www.w3.org/2000/svg';
   const mk = (tag, attrs, parent = svg) => { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); parent.appendChild(el); return el; };
+  const pts = arr => arr.map(p => p.join(',')).join(' ');
 
-  // PRNG determinístico, para que o mapa seja sempre o mesmo
   let seed = 7;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const insidePoly = (x, y, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const segDist = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)); return Math.hypot(x - (a[0] + dx * t), y - (a[1] + dy * t)); };
 
-  const blocks = [
-    { id: 'A', x: 60,  y: 58,  w: 360, h: 112, cols: 13, ppm: 720 },
-    { id: 'B', x: 480, y: 58,  w: 460, h: 112, cols: 17, ppm: 760 },
-    { id: 'C', x: 60,  y: 222, w: 360, h: 112, cols: 13, ppm: 690 },
-    { id: 'D', x: 480, y: 222, w: 270, h: 112, cols: 10, ppm: 740 },
-    { id: 'E', x: 60,  y: 386, w: 500, h: 112, cols: 18, ppm: 810 },
-    { id: 'F', x: 620, y: 386, w: 320, h: 112, cols: 12, ppm: 860 },
-  ];
+  // terreno, praça, córrego, ciclovia e pista
+  mk('polygon', { class: 'site', points: pts(DATA.site) });
+  mk('polygon', { class: 'praca', points: pts(DATA.praca) });
+  mk('circle', { class: 'praca-path', cx: 122, cy: 334, r: 48 });
+  mk('polyline', { class: 'water-line', points: pts(DATA.stream) });
+  mk('polygon', { class: 'bike', points: pts(DATA.ciclovia) });
+  mk('polygon', { class: 'track', points: pts(DATA.pista) });
+  mk('polygon', { class: 'track-line', points: pts(DATA.pista) });
 
-  // Natureza e vias
-  mk('path', { class: 'green', d: 'M0 560 C 120 530, 260 590, 420 556 S 700 520, 1000 560 V620 H0Z' });
-  mk('path', { class: 'green-d', d: 'M0 590 C 160 570, 300 612, 520 590 S 820 572, 1000 596 V620 H0Z' });
-  mk('rect', { class: 'green', x: 790, y: 222, width: 150, height: 112, rx: 14 });
-  mk('ellipse', { class: 'water', cx: 865, cy: 284, rx: 52, ry: 30 });
+  // ruas
   const streetG = mk('g', {});
-  const streets = ['M30 196 H970', 'M30 360 H970', 'M30 524 H970', 'M450 30 V524', 'M590 360 V524', 'M770 196 V360', 'M30 30 V524', 'M970 30 V524', 'M30 30 H970'];
-  streets.forEach(d => mk('path', { class: 'street', d, 'stroke-width': 26 }, streetG));
-  streets.slice(0, 6).forEach(d => mk('path', { class: 'street-line', d }, streetG));
-  for (let i = 0; i < 46; i++) {
-    const x = 20 + i * 21.5 + rand() * 8, y = 566 + Math.sin(i * 0.9) * 14 + rand() * 10;
-    mk('circle', { class: 'tree', cx: x.toFixed(1), cy: y.toFixed(1), r: (4 + rand() * 4).toFixed(1) });
-  }
-  mk('text', { class: 'label', x: 865, y: 246, 'text-anchor': 'middle' }).textContent = 'Clube';
-  mk('text', { class: 'label', x: 500, y: 612, 'text-anchor': 'middle' }).textContent = 'Parque linear';
-  mk('text', { class: 'label', x: 46, y: 22 }).textContent = 'Portaria ↓';
+  DATA.streets.forEach(s => mk('line', { class: 'street', x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2, 'stroke-width': s.hw * 2 }, streetG));
+  DATA.streets.filter(s => s.dash).forEach(s => mk('line', { class: 'street-line', x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2 }, streetG));
 
-  const lots = [];
-  const lotG = mk('g', {});
-  blocks.forEach(b => {
-    const lw = b.w / b.cols, half = b.h / 2;
-    for (let row = 0; row < 2; row++) {
-      for (let c = 0; c < b.cols; c++) {
-        const num = row * b.cols + c + 1;
-        const corner = c === 0 || c === b.cols - 1;
-        const frente = +(lw * 0.5 * (corner ? 1.15 : 1)).toFixed(1);
-        const fundo = 30;
-        const area = Math.round(frente * fundo);
-        const r = rand();
-        const status = r < 0.62 ? 'disponivel' : r < 0.77 ? 'reservado' : 'vendido';
-        const price = Math.round(area * (b.ppm + (corner ? 40 : 0) + (row === 0 ? 20 : 0)) / 1000) * 1000;
-        const lot = {
-          id: `${b.id}-${String(num).padStart(2, '0')}`, area, frente, fundo, status, price,
-          sun: row === 0 ? 'Frente norte · sol da manhã' : 'Frente sul · sol da tarde',
-          corner,
-        };
-        const el = mk('rect', {
-          class: 'lot', x: (b.x + c * lw).toFixed(2), y: b.y + row * half, width: lw.toFixed(2), height: half, rx: 2,
-          'data-status': status, 'data-id': lot.id, tabindex: status === 'vendido' ? -1 : 0, role: 'button',
-          'aria-label': `Lote ${lot.id}, ${area} metros quadrados, ${statusLabel(status)}`,
-        }, lotG);
-        el.style.transitionDelay = `${(lots.length * 6)}ms`;
-        lot.el = el;
-        lots.push(lot);
-      }
-    }
-    mk('text', { class: 'label', x: b.x, y: b.y - 8 }).textContent = 'Quadra ' + b.id;
+  // árvores nas áreas verdes
+  for (let y = 34; y < 610; y += 24) for (let x = 34; x < 975; x += 24) {
+    const jx = x + (rand() - 0.5) * 14, jy = y + (rand() - 0.5) * 14;
+    if (!insidePoly(jx, jy, DATA.site) || rand() > 0.38) continue;
+    if (DATA.lots.some(l => jx > l.x - 4 && jx < l.x + l.w + 4 && jy > l.y - 4 && jy < l.y + l.h + 4)) continue;
+    if (DATA.streets.some(s => segDist(jx, jy, [s.x1, s.y1], [s.x2, s.y2]) < s.hw + 4)) continue;
+    if (DATA.stream.some((q, i) => i && segDist(jx, jy, DATA.stream[i - 1], q) < 10)) continue;
+    if (Math.hypot(jx - 122, jy - 334) < 58) continue;
+    mk('circle', { class: 'tree', cx: jx.toFixed(1), cy: jy.toFixed(1), r: (4 + rand() * 4).toFixed(1) });
+  }
+
+  // pontos de ônibus
+  DATA.busStops.forEach(b => {
+    const g = mk('g', { class: 'bus', transform: `translate(${b.x} ${b.y})` });
+    mk('circle', { r: 9 }, g);
+    mk('path', { d: 'M-4 -4h8v6h-8z M-4 0h8 M-2.5 3.5v1.5 M2.5 3.5v1.5' }, g);
   });
 
-  function statusLabel(s) { return s === 'disponivel' ? 'Disponível' : s === 'reservado' ? 'Reservado' : 'Vendido'; }
-  const counts = { all: lots.length, disponivel: 0, reservado: 0, vendido: 0 };
-  lots.forEach(l => counts[l.status]++);
-  $('#cAll').textContent = counts.all; $('#cDisp').textContent = counts.disponivel;
-  $('#cRes').textContent = counts.reservado; $('#cVend').textContent = counts.vendido;
-  const lotsStat = $('.stat__value[data-count="186"]'); if (lotsStat) lotsStat.dataset.count = lots.length;
+  // rótulos
+  const label = (x, y, text, anchor = 'start') => { mk('text', { class: 'label', x, y, 'text-anchor': anchor }).textContent = text; };
+  label(122, 262, 'Praça', 'middle');
+  label(400, 56, 'Área verde · ciclovia e pista de corrida', 'middle');
+  label(60, 170, 'Ônibus');
+  label(940, 512, 'Ônibus', 'end');
+  DATA.quadras.forEach(q => label(q.x0, q.y0 - 7, 'Quadra ' + q.q));
 
-  // desenha os lotes quando o mapa entra na tela
+  // lotes
+  const useKey = u => u === 'Residencial' ? 'res' : u === 'Comercial' ? 'com' : 'inst';
+  const lots = DATA.lots.map(l => ({ ...l }));
+  const lotG = mk('g', {});
+  const numG = mk('g', { class: 'lot-nums', 'aria-hidden': 'true' });
+  lots.forEach((l, i) => {
+    l.el = mk('rect', {
+      class: 'lot', x: l.x.toFixed(2), y: l.y, width: l.w.toFixed(2), height: l.h, rx: 2,
+      'data-use': useKey(l.use), 'data-id': l.id, tabindex: 0, role: 'button',
+      'aria-label': `Quadra ${l.q}, lote ${l.n}, ${l.area} metros quadrados, uso ${l.use.toLowerCase()}`,
+    }, lotG);
+    l.el.style.transitionDelay = `${i * 18}ms`;
+    mk('text', { x: (l.x + l.w / 2).toFixed(1), y: l.y + (l.front === 'N' ? 22 : l.h - 14), 'text-anchor': 'middle' }, numG).textContent = String(l.n).padStart(2, '0');
+  });
+
+  const count = u => lots.filter(l => u === 'all' || l.use === u).length;
+  $('#cAll').textContent = count('all'); $('#cRes').textContent = count('Residencial');
+  $('#cCom').textContent = count('Comercial'); $('#cInst').textContent = count('Institucional');
+  $$('[data-count-lots]').forEach(el => el.dataset.count = lots.length);
+
   new IntersectionObserver((en, obs) => {
-    if (en[0].isIntersecting) { svg.classList.add('is-drawn'); obs.disconnect(); setTimeout(() => lots.forEach(l => l.el.style.transitionDelay = ''), lots.length * 6 + 600); }
+    if (en[0].isIntersecting) { svg.classList.add('is-drawn'); obs.disconnect(); setTimeout(() => lots.forEach(l => l.el.style.transitionDelay = ''), lots.length * 18 + 600); }
   }, { threshold: 0.25 }).observe(svg);
 
-  // filtros
+  // filtros por uso
   $$('.chip').forEach(chip => chip.addEventListener('click', () => applyFilter(chip.dataset.filter)));
   function applyFilter(f) {
     $$('.chip').forEach(c => c.classList.toggle('is-active', c.dataset.filter === f));
-    lots.forEach(l => l.el.classList.toggle('is-dim', f !== 'all' && l.status !== f));
+    lots.forEach(l => l.el.classList.toggle('is-dim', f !== 'all' && l.use !== f));
   }
 
   // tooltip
@@ -423,7 +418,7 @@
   const lotById = id => lots.find(l => l.id === id);
   lotG.addEventListener('pointerover', e => {
     const l = e.target.dataset && lotById(e.target.dataset.id); if (!l || e.pointerType !== 'mouse') return;
-    tip.innerHTML = `<b>${l.id}</b> · ${l.area} m² · ${l.status === 'vendido' ? 'Vendido' : brl.format(l.price)}`;
+    tip.innerHTML = `<b>Quadra ${l.q} · Lote ${String(l.n).padStart(2, '0')}</b> · ${l.area} m² · ${l.use}`;
     tip.classList.add('is-on');
   });
   lotG.addEventListener('pointermove', e => {
@@ -436,7 +431,6 @@
 
   // seleção
   const lotEmpty = $('#lotEmpty'), lotInfo = $('#lotInfo');
-  const simE = $('#simEntrada'), simP = $('#simPrazo');
   let selected = null;
   function selectLot(l) {
     if (selected) selected.el.classList.remove('is-active');
@@ -444,130 +438,78 @@
     lotEmpty.hidden = true; lotInfo.hidden = false;
     lotInfo.style.animation = 'none'; void lotInfo.offsetWidth; lotInfo.style.animation = '';
     const st = $('#lotStatus');
-    st.textContent = statusLabel(l.status) + (l.corner ? ' · esquina' : '');
-    st.style.setProperty('--c', `var(--st-${l.status === 'disponivel' ? 'disp' : l.status === 'reservado' ? 'res' : 'vend'})`);
-    $('#lotId').textContent = 'Lote ' + l.id;
+    st.textContent = 'Lote ' + l.use.toLowerCase();
+    st.style.setProperty('--c', `var(--use-${useKey(l.use)})`);
+    $('#lotId').textContent = 'Lote ' + String(l.n).padStart(2, '0');
+    $('#lotQuadra').textContent = 'Quadra ' + l.q;
     $('#lotArea').textContent = l.area + ' m²';
-    $('#lotDims').textContent = `${String(l.frente).replace('.', ',')} × ${l.fundo} m`;
-    $('#lotSun').textContent = l.sun;
-    $('#lotPrice').textContent = l.status === 'vendido' ? '—' : brl.format(l.price);
-    const btn = $('#lotInterest');
-    btn.textContent = l.status === 'vendido' ? 'Ver lotes disponíveis' : 'Tenho interesse neste lote';
-    $('.sim').hidden = l.status === 'vendido';
-    updateSim();
+    $('#lotUse').textContent = l.use;
     if (innerWidth < 960) setTimeout(() => $('#lotCard').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' }), 60);
   }
   lotG.addEventListener('click', e => { const l = e.target.dataset && lotById(e.target.dataset.id); if (l) selectLot(l); });
   lotG.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const l = lotById(e.target.dataset.id); if (l) { e.preventDefault(); selectLot(l); } } });
-  $('#lotInterest').addEventListener('click', e => {
-    if (!selected) return;
-    if (selected.status === 'vendido') { e.preventDefault(); e.stopPropagation(); applyFilter('disponivel'); return; }
-    $('#fLote').value = 'Lote ' + selected.id;
+  $('#lotInterest').addEventListener('click', () => {
+    if (selected) $('#fLote').value = `Quadra ${selected.q} · Lote ${String(selected.n).padStart(2, '0')} (${selected.area} m²)`;
   });
-
-  function fillRange(input) { const p = (input.value - input.min) / (input.max - input.min) * 100; input.style.setProperty('--fill', p + '%'); }
-  function updateSim() {
-    fillRange(simE); fillRange(simP);
-    $('#simEntradaV').textContent = simE.value + '%';
-    $('#simPrazoV').textContent = simP.value + ' meses';
-    if (!selected) return;
-    const i = 0.0069, n = +simP.value;
-    const financ = selected.price * (1 - simE.value / 100);
-    const pmt = financ * i / (1 - Math.pow(1 + i, -n));
-    $('#simParcela').textContent = brl2.format(pmt);
-  }
-  simE.addEventListener('input', updateSim); simP.addEventListener('input', updateSim);
-  updateSim();
 
   /* ---------------------------------------------------------
-     Empreendimentos (cards fictícios com planta gerada em SVG)
+     Mapa interativo × planta do projeto (+ ampliação)
      --------------------------------------------------------- */
-  const DEVS = [
-    { name: 'Vila Aurora',          loc: 'Campo Verde · SP',  status: 'Lançamento',       c: 'var(--sage-d)', live: true, lots: 120, area: '300–480', price: 'R$ 189 mil', seed: 11, angle: -8,  water: false },
-    { name: 'Jardim das Paineiras', loc: 'Lagoa Clara · MG',  status: 'Em obras',         c: 'var(--st-res)', lots: 210, area: '360–700', price: 'R$ 235 mil', seed: 23, angle: 6,   water: true },
-    { name: 'Recanto do Vale',      loc: 'Serra Azul · SP',   status: 'Últimas unidades', c: 'var(--clay)',   lots: 64,  area: '1.000–2.500', price: 'R$ 410 mil', seed: 37, angle: -14, water: true, big: true },
-    { name: 'Mirante dos Ipês',     loc: 'Pedra Alta · PR',   status: '100% vendido',     c: 'var(--st-vend)', sold: true, lots: 148, area: '450–800', price: null, seed: 41, angle: 12, water: false },
-    { name: 'Parque das Águas',     loc: 'Porto Sereno · SC', status: 'Em breve',         c: 'var(--sky)',    lots: 260, area: '300–520', price: 'Cadastre-se', seed: 53, angle: 0, water: true },
-    { name: 'Bosque Lume',          loc: 'Vale do Sol · GO',  status: 'Em obras',         c: 'var(--st-res)', lots: 176, area: '360–600', price: 'R$ 212 mil', seed: 67, angle: -4, water: false },
-  ];
-
-  function planSVG(d) {
-    let s = d.seed * 9973;
-    const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    const parts = [];
-    // área verde orgânica
-    const gy = 170 + rnd() * 40;
-    parts.push(`<path class="pl-green" d="M-10 ${gy} C 80 ${gy - 40}, 160 ${gy + 30}, 260 ${gy - 10} S 380 ${gy - 30}, 420 ${gy}  V280 H-10Z"/>`);
-    if (d.water) parts.push(`<ellipse class="pl-water" cx="${(250 + rnd() * 90).toFixed(0)}" cy="${(gy + 40).toFixed(0)}" rx="${(40 + rnd() * 20).toFixed(0)}" ry="18"/>`);
-    // via principal curva
-    const ry = 70 + rnd() * 50;
-    parts.push(`<path class="pl-road" stroke-width="12" d="M-20 ${ry.toFixed(0)} C 90 ${(ry - 30).toFixed(0)}, 210 ${(ry + 40).toFixed(0)}, 420 ${(ry - 10).toFixed(0)}"/>`);
-    // quadras de lotes, giradas
-    const cols = d.big ? 6 : 11, rows = d.big ? 2 : 3;
-    const lw = d.big ? 34 : 17, lh = d.big ? 30 : 20, gap = 2;
-    let lots = '';
-    for (let q = 0; q < rows; q++) {
-      for (let r = 0; r < 2; r++) {
-        for (let c = 0; c < cols; c++) {
-          const x = 70 + c * (lw + gap) + (q % 2) * (d.big ? 20 : 10);
-          const y = 12 + q * (lh * 2 + 16) + r * (lh + gap);
-          const k = rnd();
-          const cls = d.sold ? 'pl' : k < 0.6 ? 'pl on' : k < 0.78 ? 'pl res' : 'pl';
-          lots += `<rect class="${cls}" x="${x}" y="${y}" width="${lw}" height="${lh}" rx="1.5" style="transition-delay:${((c + q * 3) * 22)}ms"/>`;
-        }
-      }
-    }
-    parts.push(`<g transform="rotate(${d.angle} 200 110) translate(0 18)">${lots}</g>`);
-    for (let i = 0; i < 16; i++) parts.push(`<circle class="pl-tree" cx="${(rnd() * 400).toFixed(0)}" cy="${(gy + 20 + rnd() * 60).toFixed(0)}" r="${(3 + rnd() * 4).toFixed(1)}"/>`);
-    parts.push(`<g class="pl-north" transform="translate(372 28)"><circle r="11"/><path d="M0 -7 L3 4 L0 2 L-3 4Z" fill="currentColor"/><text x="-3" y="-14">N</text></g>`);
-    return `<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${parts.join('')}</svg>`;
+  const viewToggle = $('.viewtoggle'), planView = $('#planView'), filtersEl = $('.filters');
+  function setView(v) {
+    const plan = v === 'plan';
+    viewToggle.classList.toggle('is-plan', plan);
+    $$('button', viewToggle).forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === v)));
+    mapWrap.hidden = plan; planView.hidden = !plan;
+    filtersEl.classList.toggle('is-off', plan);
+    tip.classList.remove('is-on');
   }
+  $$('button', viewToggle).forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
 
-  const devGrid = $('#devGrid');
-  devGrid.innerHTML = DEVS.map(d => `
-    <article class="dev reveal${d.sold ? ' is-sold' : ''}">
-      <div class="dev__media">${planSVG(d)}<span class="dev__badge${d.live ? ' is-live' : ''}" style="--c:${d.c}">${d.status}</span></div>
-      <div class="dev__body">
-        <p class="dev__loc">${d.loc}</p>
-        <h3>${d.name}</h3>
-        <ul class="dev__facts"><li><b>${d.lots}</b> lotes</li><li><b>${d.area}</b> m²</li></ul>
-        <div class="dev__foot">
-          <span>${d.sold ? 'Empreendimento<b>entregue</b>' : d.price === 'Cadastre-se' ? 'Lista de espera<b>aberta</b>' : `a partir de<b>${d.price}</b>`}</span>
-          <a href="#contato" class="dev__link" data-dev="${d.name}" aria-label="Quero saber mais sobre ${d.name}"><span aria-hidden="true">→</span></a>
-        </div>
-      </div>
-    </article>`).join('');
-
-  devGrid.addEventListener('click', e => {
-    const a = e.target.closest('.dev__link');
-    if (a) $('#fLote').value = 'Empreendimento ' + a.dataset.dev;
+  const lightbox = $('#lightbox'), lbImg = $('#lightboxImg');
+  let lbReturn = null;
+  function openLightbox() {
+    lbReturn = document.activeElement;
+    lightbox.hidden = false; lightbox.classList.remove('is-zoom');
+    document.body.style.overflow = 'hidden';
+    if (lenis) lenis.stop();
+    $('#lightboxClose').focus();
+  }
+  function closeLightbox() {
+    lightbox.hidden = true;
+    document.body.style.overflow = '';
+    if (lenis) lenis.start();
+    if (lbReturn) lbReturn.focus();
+  }
+  $('#planOpen').addEventListener('click', openLightbox);
+  $('#lightboxClose').addEventListener('click', closeLightbox);
+  lbImg.addEventListener('click', e => {
+    e.stopPropagation();
+    const zoom = !lightbox.classList.contains('is-zoom');
+    const sc = $('#lightboxScroller'), r = lbImg.getBoundingClientRect();
+    const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+    lightbox.classList.toggle('is-zoom', zoom);
+    if (zoom) requestAnimationFrame(() => { sc.scrollLeft = fx * sc.scrollWidth - sc.clientWidth / 2; sc.scrollTop = fy * sc.scrollHeight - sc.clientHeight / 2; });
   });
+  $('#lightboxScroller').addEventListener('click', e => { if (e.target === e.currentTarget) closeLightbox(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !lightbox.hidden) closeLightbox(); });
 
-  // inclinação 3D seguindo o mouse
-  if (finePointer && !reduced) {
-    $$('.dev', devGrid).forEach(card => {
-      card.addEventListener('pointerenter', () => { card.style.transitionDelay = '0s'; });
-      card.addEventListener('pointermove', e => {
-        const r = card.getBoundingClientRect();
-        card.style.setProperty('--ry', (((e.clientX - r.left) / r.width - 0.5) * 8).toFixed(2) + 'deg');
-        card.style.setProperty('--rx', ((0.5 - (e.clientY - r.top) / r.height) * 6).toFixed(2) + 'deg');
-      });
-      card.addEventListener('pointerleave', () => { card.style.setProperty('--rx', '0deg'); card.style.setProperty('--ry', '0deg'); });
-    });
+  /* ---------------------------------------------------------
+     Quadro de áreas (barras animadas)
+     --------------------------------------------------------- */
+  const areasEl = $('#areasList');
+  if (areasEl) {
+    const nf = new Intl.NumberFormat('pt-BR');
+    const pf = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    areasEl.innerHTML = DATA.AREAS.rows.map(r => `
+      <li class="area${r.sub ? ' area--sub' : ''}">
+        <span class="area__label">${r.label}</span>
+        <span class="area__m2">${nf.format(r.m2)} m²</span>
+        <span class="area__pct">${pf.format(r.pct)}%</span>
+        <span class="area__bar"><i style="--w:${r.pct}%"></i></span>
+      </li>`).join('');
+    new IntersectionObserver((en, obs) => { if (en[0].isIntersecting) { areasEl.classList.add('is-in'); obs.disconnect(); } }, { threshold: 0.3 }).observe(areasEl);
   }
-
-  // indicadores do carrossel no celular
-  const devDots = $('#devDots');
-  devDots.innerHTML = '<i></i>'.repeat(DEVS.length);
-  const dots = $$('i', devDots);
-  const updateDots = () => {
-    const cards = devGrid.children; if (!cards.length) return;
-    const step = cards[1] ? cards[1].offsetLeft - cards[0].offsetLeft : 1;
-    const i = clamp(Math.round(devGrid.scrollLeft / step), 0, DEVS.length - 1);
-    dots.forEach((d, k) => d.classList.toggle('is-on', k === i));
-  };
-  devGrid.addEventListener('scroll', updateDots, { passive: true });
-  updateDots();
 
   /* ---------------------------------------------------------
      Reveal + contadores

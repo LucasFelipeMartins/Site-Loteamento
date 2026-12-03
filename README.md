@@ -1,6 +1,8 @@
 # Reserva Serena — página de vendas de loteamento
 
-Site estático (HTML + CSS + JS puro), sem build. Todos os dados são fictícios.
+Site estático (HTML + CSS + JS puro), sem build. Projeto das arquitetas Kamylle Frazão,
+Maria Eduarda e Ana Vitória. Lotes, quadras e quadro de áreas são reais; nome do
+empreendimento, localização e telefone ainda são provisórios.
 
 ## Estrutura
 
@@ -8,8 +10,10 @@ Site estático (HTML + CSS + JS puro), sem build. Todos os dados são fictícios
 public/            ← tudo o que vai para a Vercel
   index.html
   css/style.css
+  js/data.js       ← DADOS REAIS: quadro de áreas, lotes por quadra (área e uso) e implantação
   js/scene.js      ← animação da maquete, desenhada em tempo real no <canvas>
-  js/main.js       ← scroll, flipbook, mapa de lotes, simulador, cards, formulário
+  js/main.js       ← scroll, flipbook, mapa de lotes, planta do projeto, quadro de áreas, formulário
+  assets/implantacao.jpg ← planta de implantação real do projeto
   assets/favicon.svg
 source/            ← não vai para o deploy
   video.mp4            vídeo de referência (prévia iStock, com marca d'água)
